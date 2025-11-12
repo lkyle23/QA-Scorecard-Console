@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>QA Scorecard Console</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #060714;
+      --bg-soft: #0e1020;
+      --accent: #5b8def;
+      --accent-soft: rgba(91,141,239,0.16);
+      --accent-soft2: rgba(91,141,239,0.05);
+      --text: #f5f5f7;
+      --muted: #9fa4b8;
+      --danger: #ff5c7a;
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-soft: 0 18px 40px rgba(0,0,0,0.32);
+      --transition-fast: 0.18s ease;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: var(--font);
+      background: radial-gradient(circle at top, #15182a 0, #020309 38%, #000 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: linear-gradient(145deg, rgba(255,255,255,0.02), transparent);
+      border-radius: 26px;
+      padding: 22px 22px 18px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(255,255,255,0.04);
+      backdrop-filter: blur(22px);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .title-block h1 {
+      font-size: 20px;
+      margin: 0 0 4px;
+      font-weight: 600;
+    }
+
+    .title-block p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pill {
+      font-size: 10px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      gap: 3px;
+    }
+
+    .tab-btn {
+      padding: 6px 14px;
+      font-size: 11px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(91,141,239,0.55);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 2fr 1.4fr;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, var(--accent-soft2), #020309);
+      border-radius: var(--radius-xl);
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 10px 26px rgba(0,0,0,0.4);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .card-subtitle {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .mini-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+    }
+
+    label {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 7px 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(1,3,10,0.96);
+      color: var(--text);
+      font-size: 11px;
+      outline: none;
+      transition: var(--transition-fast);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(91,141,239,0.28);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 38px;
+    }
+
+    input[type="date"] { cursor: pointer; }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .rubric-items,
+    .eval-items {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .rubric-item-builder {
+      display: grid;
+      grid-template-columns: minmax(0,1.5fr) minmax(0,2.2fr) 0.8fr 24px;
+      gap: 5px;
+      padding: 6px;
+      border-radius: var(--radius-lg);
+      background: rgba(2,5,14,0.96);
+      border: 1px solid rgba(255,255,255,0.05);
+      align-items: center;
+    }
+
+    .rubric-item-builder input,
+    .rubric-item-builder textarea {
+      font-size: 9px;
+      padding: 5px 6px;
+    }
+
+    .eval-item {
+      display: grid;
+      grid-template-columns: minmax(0,1.4fr) minmax(0,1.8fr) minmax(0,1.8fr) 0.9fr 0.6fr;
+      gap: 5px;
+      padding: 6px;
+      border-radius: var(--radius-lg);
+      background: rgba(2,5,14,0.96);
+      border: 1px solid rgba(255,255,255,0.05);
+      align-items: flex-start;
+    }
+
+    .eval-item textarea {
+      font-size: 9px;
+      min-height: 30px;
+      padding: 5px 6px;
+    }
+
+    .eval-item select {
+      font-size: 9px;
+      padding: 5px 6px;
+    }
+
+    .eval-title {
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .eval-expl {
+      font-size: 8px;
+      color: var(--muted);
+    }
+
+    .eval-max {
+      font-size: 9px;
+      color: var(--accent);
+      text-align: right;
+      padding-top: 4px;
+    }
+
+    .remove-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255,92,122,0.16);
+      color: var(--danger);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-fast);
+    }
+
+    .remove-btn:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .add-item-btn,
+    .submit-btn,
+    .save-btn {
+      border: none;
+      border-radius: var(--radius-lg);
+      padding: 7px 10px;
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      margin-top: 6px;
+    }
+
+    .add-item-btn {
+      background: rgba(255,255,255,0.02);
+      color: var(--accent);
+      border: 1px dashed rgba(91,141,239,0.55);
+    }
+
+    .add-item-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    .save-btn,
+    .submit-btn {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(91,141,239,0.6);
+    }
+
+    .save-btn:hover,
+    .submit-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(91,141,239,0.7);
+    }
+
+    .totals {
+      margin-top: 6px;
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .totals strong {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .status-msg {
+      font-size: 9px;
+      margin-top: 4px;
+      min-height: 10px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      align-items: flex-end;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-size: 9px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .clear-btn {
+      padding: 5px 9px;
+      font-size: 9px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .clear-btn:hover {
+      background: rgba(255,255,255,0.09);
+      color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9px;
+      margin-top: 4px;
+    }
+
+    th, td {
+      padding: 6px 6px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    th {
+      font-size: 8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: rgba(255,255,255,0.02);
+      position: sticky;
+      top: 0;
+      backdrop-filter: blur(10px);
+      z-index: 1;
+    }
+
+    tr:hover td {
+      background: rgba(255,255,255,0.02);
+    }
+
+    .badge {
+      padding: 2px 5px;
+      border-radius: 999px;
+      font-size: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge-good {
+      background: rgba(39, 174, 96, 0.14);
+      color: #2ecc71;
+    }
+
+    .badge-mid {
+      background: rgba(241, 196, 15, 0.14);
+      color: #f1c40f;
+    }
+
+    .badge-low {
+      background: rgba(255, 92, 122, 0.16);
+      color: var(--danger);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 8px;
+    }
+
+    .scroll-y {
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .detail-label {
+      font-size: 8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .detail-value {
+      font-size: 9px;
+      margin-bottom: 3px;
+    }
+
+    .edit-banner {
+      font-size: 9px;
+      margin-top: 4px;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="title-block">
+      <h1>QA Scorecard Console</h1>
+      <p>Build rubrics once, reuse for every chat & email. Solo evaluator friendly.</p>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+      <div class="pill">
+        <span>Manual QA</span>
+        <span>•</span>
+        <span>Local Only</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="builder">QA Rubric Builder</button>
+        <button class="tab-btn" data-tab="submission">QA Submission</button>
+        <button class="tab-btn" data-tab="dashboard">Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QA RUBRIC BUILDER TAB -->
+  <div id="builder" class="tab-content">
+    <div class="layout">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Rubric Configuration</div>
+            <div class="card-subtitle">Define line items per conversation type. These feed the QA Submission tab.</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="rubric-type">Rubric Conversation Type</label>
+            <select id="rubric-type">
+              <option value="Email">Email</option>
+              <option value="Chat">Chat</option>
+            </select>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="mini-label">Each type maintains its own line items.</div>
+          </div>
+        </div>
+
+        <div>
+          <span class="mini-label">Line Items</span>
+          <div class="card-subtitle">
+            Title = checkpoint, Explanation = what good looks like, Max = full points for Yes / N/A.
+          </div>
+          <div id="builder-items" class="rubric-items"></div>
+          <button type="button" class="add-item-btn" id="builder-add-line-item">
+            + Add line item
+          </button>
+        </div>
+
+        <button type="button" class="save-btn" id="save-rubric">
+          Save Rubric for Selected Type
+        </button>
+        <div id="builder-status" class="status-msg"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Active Rubric Preview</div>
+            <div class="card-subtitle">Quick view of what QA Submission will use.</div>
+          </div>
+        </div>
+        <div id="rubric-preview" class="scroll-y muted">
+          No rubric defined yet. Add line items and save.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QA SUBMISSION TAB -->
+  <div id="submission" class="tab-content" style="display:none;">
+    <div class="layout">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Evaluation Details</div>
+            <div class="card-subtitle">Pick conversation type to load its rubric. Score via Yes / No / N/A.</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="eval-date">Evaluation Date</label>
+            <input type="date" id="eval-date" />
+          </div>
+          <div>
+            <label for="conv-type">Conversation Type</label>
+            <select id="conv-type">
+              <option value="Email">Email</option>
+              <option value="Chat">Chat</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="agent-name">Agent Name</label>
+            <input type="text" id="agent-name" placeholder="e.g. Juan D." />
+          </div>
+          <div>
+            <label for="evaluator-name">Evaluator (optional)</label>
+            <input type="text" id="evaluator-name" placeholder="Your name or initials" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="interaction-id">Interaction ID / Link (optional)</label>
+            <input type="text" id="interaction-id" placeholder="Ticket URL / Chat ID" />
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="mini-label">Scoring: Yes = Max, N/A = Max, No = 0.</div>
+          </div>
+        </div>
+
+        <div>
+          <span class="mini-label">Rubric Line Items</span>
+          <div id="eval-items" class="eval-items">
+            <!-- Populated from rubric or when editing -->
+          </div>
+        </div>
+
+        <div class="totals">
+          <div>
+            <span>Total Score: </span><strong id="total-score">0</strong>
+            <span> / </span><strong id="total-max">0</strong>
+            <span>(<strong id="total-pct">0%</strong>)</span>
+          </div>
+          <div class="muted">
+            Auto-calculated from Yes / No / N/A selections.
+          </div>
+        </div>
+
+        <button type="button" class="submit-btn" id="submit-eval">
+          Save Evaluation
+        </button>
+        <div id="status-msg" class="status-msg"></div>
+        <div id="edit-banner" class="edit-banner"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Recent Evaluations</div>
+            <div class="card-subtitle">Snapshot from local storage.</div>
+          </div>
+        </div>
+        <div id="recent-evals" class="scroll-y muted">
+          No evaluations yet. Save one on the left.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <div id="dashboard" class="tab-content" style="display:none;">
+    <div class="layout">
+      <!-- Left: Summary + Filters -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Agent Performance Overview</div>
+            <div class="card-subtitle">Aggregated by date range and stored evaluations.</div>
+          </div>
+        </div>
+
+        <div class="filters">
+          <div>
+            <div class="filter-label">From</div>
+            <input type="date" id="filter-from">
+          </div>
+          <div>
+            <div class="filter-label">To</div>
+            <input type="date" id="filter-to">
+          </div>
+          <div>
+            <button class="clear-btn" id="clear-filters">Reset Range</button>
+          </div>
+        </div>
+
+        <div class="scroll-y">
+          <table>
+            <thead>
+            <tr>
+              <th>Agent</th>
+              <th>Evals</th>
+              <th>Total Score</th>
+              <th>Max Possible</th>
+              <th>Avg %</th>
+              <th>Last Eval</th>
+            </tr>
+            </thead>
+            <tbody id="agent-summary-body">
+            <tr><td colspan="6" class="muted">No evaluations yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right: Log + Detail -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Evaluation Log</div>
+            <div class="card-subtitle">Click a row to view or edit the evaluation.</div>
+          </div>
+        </div>
+        <div class="scroll-y">
+          <table>
+            <thead>
+            <tr>
+              <th>Date</th>
+              <th>Agent</th>
+              <th>Type</th>
+              <th>Score</th>
+              <th>%</th>
+              <th>Items</th>
+              <th>Ref</th>
+            </tr>
+            </thead>
+            <tbody id="eval-log-body">
+            <tr><td colspan="7" class="muted">No evaluations yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="eval-detail" class="scroll-y" style="margin-top:6px; border-top:1px solid rgba(255,255,255,0.08); padding-top:6px;">
+          <div class="muted">Select an evaluation above to see its line-item scores and notes.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const RUBRIC_KEY = 'qa_rubrics_v1';
+  const EVAL_KEY = 'qa_evaluations_v2';
+  let currentEditId = null;
+
+  function loadRubrics() {
+    try {
+      const raw = localStorage.getItem(RUBRIC_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return { Email: parsed.Email || [], Chat: parsed.Chat || [] };
+    } catch {
+      return { Email: [], Chat: [] };
+    }
+  }
+
+  function saveRubrics(r) {
+    localStorage.setItem(RUBRIC_KEY, JSON.stringify(r));
+  }
+
+  function loadEvaluations() {
+    try {
+      const raw = localStorage.getItem(EVAL_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveEvaluations(evals) {
+    localStorage.setItem(EVAL_KEY, JSON.stringify(evals));
+  }
+
+  // Tabs
+  const tabButtons = document.querySelectorAll('.tab-btn');
+  const tabContents = document.querySelectorAll('.tab-content');
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      tabButtons.forEach(b => b.classList.toggle('active', b === btn));
+      tabContents.forEach(c => c.style.display = (c.id === target) ? 'block' : 'none');
+      if (target === 'dashboard') renderDashboard();
+      if (target === 'submission') {
+        if (!currentEditId) {
+          loadEvalRubric();
+          clearEditBanner();
+        }
+        renderRecent();
+      }
+      if (target === 'builder') {
+        clearEditMode();
+        renderRubricPreview();
+      }
+    });
+  });
+
+  // RUBRIC BUILDER
+  const rubricTypeEl = document.getElementById('rubric-type');
+  const builderItemsEl = document.getElementById('builder-items');
+  const builderAddBtn = document.getElementById('builder-add-line-item');
+  const saveRubricBtn = document.getElementById('save-rubric');
+  const builderStatusEl = document.getElementById('builder-status');
+  const rubricPreviewEl = document.getElementById('rubric-preview');
+
+  function createBuilderItem(item = {}) {
+    const wrap = document.createElement('div');
+    wrap.className = 'rubric-item-builder';
+    wrap.innerHTML = `
+      <input type="text" class="b-title" placeholder="Line item title" value="${item.title || ''}"/>
+      <textarea class="b-expl" placeholder="Explanation / criteria">${item.explanation || ''}</textarea>
+      <input type="number" class="b-max" min="0" step="0.5" placeholder="Max" value="${item.maxScore || ''}"/>
+      <button type="button" class="remove-btn">&times;</button>
+    `;
+    wrap.querySelector('.remove-btn').addEventListener('click', () => wrap.remove());
+    return wrap;
+  }
+
+  function loadBuilderForType() {
+    builderStatusEl.textContent = '';
+    const rubrics = loadRubrics();
+    const type = rubricTypeEl.value;
+    builderItemsEl.innerHTML = '';
+    const items = rubrics[type] || [];
+    if (!items.length) {
+      [
+        'Greeting & Personalization',
+        'Issue Identification & Accuracy',
+        'Policy / Process Adherence',
+        'Tone, Empathy & Professionalism',
+        'Resolution & Next Steps'
+      ].forEach(t => builderItemsEl.appendChild(createBuilderItem({ title: t, maxScore: 5 })));
+    } else {
+      items.forEach(i => builderItemsEl.appendChild(createBuilderItem(i)));
+    }
+    renderRubricPreview();
+  }
+
+  rubricTypeEl.addEventListener('change', loadBuilderForType);
+  builderAddBtn.addEventListener('click', () => builderItemsEl.appendChild(createBuilderItem()));
+
+  saveRubricBtn.addEventListener('click', () => {
+    const type = rubricTypeEl.value;
+    const rubrics = loadRubrics();
+    const items = [];
+    builderItemsEl.querySelectorAll('.rubric-item-builder').forEach(row => {
+      const title = row.querySelector('.b-title').value.trim();
+      const explanation = row.querySelector('.b-expl').value.trim();
+      const max = parseFloat(row.querySelector('.b-max').value) || 0;
+      if (title && max > 0) items.push({ title, explanation, maxScore: max });
+    });
+
+    if (!items.length) {
+      builderStatusEl.textContent = 'Need at least one line item with a title and max.';
+      builderStatusEl.style.color = 'var(--danger)';
+      return;
+    }
+
+    rubrics[type] = items;
+    saveRubrics(rubrics);
+    builderStatusEl.textContent = 'Rubric saved for ' + type + '.';
+    builderStatusEl.style.color = 'var(--accent)';
+    renderRubricPreview();
+  });
+
+  function renderRubricPreview() {
+    const rubrics = loadRubrics();
+    const type = rubricTypeEl.value;
+    const items = rubrics[type] || [];
+    if (!items.length) {
+      rubricPreviewEl.innerHTML = `<span class="muted">No rubric defined for ${type} yet.</span>`;
+      return;
+    }
+    rubricPreviewEl.innerHTML = items.map((i, idx) => `
+      <div style="padding:5px 3px; border-bottom:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:9px; font-weight:500;">${idx+1}. ${i.title}
+          <span style="color:var(--accent);">(${i.maxScore})</span>
+        </div>
+        ${i.explanation ? `<div class="muted" style="font-size:8px;">${i.explanation}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  // QA SUBMISSION
+  const evalDateEl = document.getElementById('eval-date');
+  const convTypeEl = document.getElementById('conv-type');
+  const agentNameEl = document.getElementById('agent-name');
+  const evaluatorNameEl = document.getElementById('evaluator-name');
+  const interactionIdEl = document.getElementById('interaction-id');
+  const evalItemsEl = document.getElementById('eval-items');
+  const totalScoreEl = document.getElementById('total-score');
+  const totalMaxEl = document.getElementById('total-max');
+  const totalPctEl = document.getElementById('total-pct');
+  const submitEvalBtn = document.getElementById('submit-eval');
+  const statusMsgEl = document.getElementById('status-msg');
+  const editBannerEl = document.getElementById('edit-banner');
+  const recentEvalsEl = document.getElementById('recent-evals');
+
+  evalDateEl.valueAsNumber = Date.now() - (new Date()).getTimezoneOffset() * 60000;
+
+  convTypeEl.addEventListener('change', () => {
+    if (!currentEditId) {
+      loadEvalRubric();
+      recalcTotals();
+    }
+  });
+
+  function loadEvalRubric() {
+    if (currentEditId) return; // don't overwrite when editing
+    statusMsgEl.textContent = '';
+    const rubrics = loadRubrics();
+    const type = convTypeEl.value;
+    const items = rubrics[type] || [];
+    evalItemsEl.innerHTML = '';
+
+    if (!items.length) {
+      evalItemsEl.innerHTML = `<div class="muted">No rubric found for ${type}. Configure it in the QA Rubric Builder tab.</div>`;
+      totalScoreEl.textContent = '0';
+      totalMaxEl.textContent = '0';
+      totalPctEl.textContent = '0%';
+      return;
+    }
+
+    items.forEach(i => {
+      const row = document.createElement('div');
+      row.className = 'eval-item';
+      row.innerHTML = `
+        <div><div class="eval-title">${i.title}</div></div>
+        <div><div class="eval-expl">${i.explanation || ''}</div></div>
+        <div><textarea class="ev-notes" placeholder="Notes / reason for score"></textarea></div>
+        <div>
+          <select class="ev-score">
+            <option value="">--</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+            <option value="NA">N/A</option>
+          </select>
+        </div>
+        <div class="eval-max">${i.maxScore}</div>
+      `;
+      row.querySelector('.ev-score').addEventListener('change', recalcTotals);
+      evalItemsEl.appendChild(row);
+    });
+
+    recalcTotals();
+  }
+
+  function scoreFromChoice(choice, max) {
+    if (choice === 'Yes' || choice === 'NA') return max;
+    if (choice === 'No') return 0;
+    return null;
+  }
+
+  function recalcTotals() {
+    let total = 0;
+    let max = 0;
+    const rows = evalItemsEl.querySelectorAll('.eval-item');
+
+    if (!rows.length) {
+      totalScoreEl.textContent = '0';
+      totalMaxEl.textContent = '0';
+      totalPctEl.textContent = '0%';
+      return;
+    }
+
+    rows.forEach(row => {
+      const maxVal = parseFloat(row.querySelector('.eval-max').textContent) || 0;
+      const choice = row.querySelector('.ev-score').value;
+      const s = scoreFromChoice(choice, maxVal);
+      if (maxVal > 0) {
+        max += maxVal;
+        if (s !== null) total += s;
+      }
+    });
+
+    totalScoreEl.textContent = total.toFixed(2).replace(/\.00$/,'');
+    totalMaxEl.textContent = max.toFixed(2).replace(/\.00$/,'');
+    const pct = max > 0 ? (total / max) * 100 : 0;
+    totalPctEl.textContent = isNaN(pct) ? '0%' : pct.toFixed(1).replace(/\.0$/,'') + '%';
+  }
+
+  function clearEditMode() {
+    currentEditId = null;
+    clearEditBanner();
+  }
+
+  function clearEditBanner() {
+    editBannerEl.textContent = '';
+  }
+
+  submitEvalBtn.addEventListener('click', () => {
+    statusMsgEl.textContent = '';
+
+    const date = evalDateEl.value;
+    const convType = convTypeEl.value;
+    const agent = agentNameEl.value.trim();
+    const evaluator = evaluatorNameEl.value.trim();
+    const interactionId = interactionIdEl.value.trim();
+
+    if (!date || !agent) {
+      statusMsgEl.textContent = 'Evaluation date and agent are required.';
+      statusMsgEl.style.color = 'var(--danger)';
+      return;
+    }
+
+    const rows = evalItemsEl.querySelectorAll('.eval-item');
+    if (!rows.length) {
+      statusMsgEl.textContent = `No rubric loaded for ${convType}.`;
+      statusMsgEl.style.color = 'var(--danger)';
+      return;
+    }
+
+    const lineItems = [];
+    let total = 0;
+    let max = 0;
+
+    rows.forEach(row => {
+      const title = row.querySelector('.eval-title').textContent.trim();
+      const explanation = row.querySelector('.eval-expl').textContent.trim();
+      const notes = row.querySelector('.ev-notes').value.trim();
+      const maxVal = parseFloat(row.querySelector('.eval-max').textContent) || 0;
+      const choice = row.querySelector('.ev-score').value;
+      if (maxVal > 0) {
+        const s = scoreFromChoice(choice, maxVal);
+        max += maxVal;
+        if (s !== null) total += s;
+        lineItems.push({
+          title,
+          explanation,
+          notes,
+          choice,
+          maxScore: maxVal,
+          score: s === null ? 0 : s
+        });
+      }
+    });
+
+    if (!lineItems.length) {
+      statusMsgEl.textContent = 'No valid line items found.';
+      statusMsgEl.style.color = 'var(--danger)';
+      return;
+    }
+
+    const pct = max > 0 ? (total / max) * 100 : 0;
+    const evals = loadEvaluations();
+    const isEdit = !!currentEditId;
+    const id = isEdit ? currentEditId : 'eval_' + Date.now();
+
+    const newEval = {
+      id,
+      date,
+      conversationType: convType,
+      agent,
+      evaluator,
+      interactionId,
+      lineItems,
+      totalScore: total,
+      maxScore: max,
+      pct
+    };
+
+    if (isEdit) {
+      const idx = evals.findIndex(e => e.id === currentEditId);
+      if (idx !== -1) {
+        evals[idx] = newEval;
+      } else {
+        evals.push(newEval); // fallback
+      }
+      statusMsgEl.textContent = 'Evaluation updated.';
+    } else {
+      evals.push(newEval);
+      statusMsgEl.textContent = 'Evaluation saved.';
+    }
+
+    statusMsgEl.style.color = 'var(--accent)';
+    saveEvaluations(evals);
+    clearEditMode();
+
+    renderRecent();
+    renderDashboard();
+    recalcTotals();
+  });
+
+  // Load existing eval into submission form for editing
+  function startEditEvaluation(e) {
+    if (!e) return;
+    currentEditId = e.id;
+
+    // Switch tab to submission
+    const subTab = document.querySelector('.tab-btn[data-tab="submission"]');
+    if (subTab) subTab.click();
+
+    // Populate fields
+    evalDateEl.value = e.date;
+    convTypeEl.value = e.conversationType;
+    agentNameEl.value = e.agent;
+    evaluatorNameEl.value = e.evaluator || '';
+    interactionIdEl.value = e.interactionId || '';
+
+    // Build line items from stored evaluation (not from current rubric)
+    evalItemsEl.innerHTML = '';
+    e.lineItems.forEach(li => {
+      const row = document.createElement('div');
+      row.className = 'eval-item';
+      row.innerHTML = `
+        <div><div class="eval-title">${li.title}</div></div>
+        <div><div class="eval-expl">${li.explanation || ''}</div></div>
+        <div><textarea class="ev-notes" placeholder="Notes / reason for score">${li.notes || ''}</textarea></div>
+        <div>
+          <select class="ev-score">
+            <option value="">--</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+            <option value="NA">N/A</option>
+          </select>
+        </div>
+        <div class="eval-max">${li.maxScore}</div>
+      `;
+      const select = row.querySelector('.ev-score');
+      select.value = li.choice || '';
+      select.addEventListener('change', recalcTotals);
+      evalItemsEl.appendChild(row);
+    });
+
+    editBannerEl.textContent = `Editing existing evaluation for ${e.agent} (${e.date}, ${e.conversationType}). Saving will update this record.`;
+    statusMsgEl.textContent = '';
+    recalcTotals();
+  }
+
+  // Recent evaluations sidebar
+  function renderRecent() {
+    const evals = loadEvaluations().slice().reverse().slice(0, 6);
+    if (!evals.length) {
+      recentEvalsEl.innerHTML = '<span class="muted">No evaluations yet. Save one on the left.</span>';
+      return;
+    }
+    recentEvalsEl.innerHTML = evals.map(e => {
+      const pct = e.pct.toFixed(1).replace(/\.0$/,'');
+      return `
+        <div style="padding:6px 4px; border-bottom:1px solid rgba(255,255,255,0.04); cursor:pointer;"
+             data-eval-id="${e.id}">
+          <div style="font-size:10px; font-weight:500;">${e.agent} • ${e.conversationType}</div>
+          <div class="muted">${e.date} • ${pct}% • ${e.lineItems.length} items</div>
+          ${e.interactionId ? `<div class="muted">Ref: ${e.interactionId}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  recentEvalsEl.addEventListener('click', (ev) => {
+    const el = ev.target.closest('[data-eval-id]');
+    if (!el) return;
+    const id = el.dataset.evalId;
+    const data = getEvalById(id);
+    startEditEvaluation(data);
+  });
+
+  // DASHBOARD
+  const filterFromEl = document.getElementById('filter-from');
+  const filterToEl = document.getElementById('filter-to');
+  const clearFiltersBtn = document.getElementById('clear-filters');
+  const agentSummaryBody = document.getElementById('agent-summary-body');
+  const evalLogBody = document.getElementById('eval-log-body');
+  const evalDetailEl = document.getElementById('eval-detail');
+
+  function inRange(dateStr) {
+    const from = filterFromEl.value ? new Date(filterFromEl.value) : null;
+    const to = filterToEl.value ? new Date(filterToEl.value) : null;
+    const d = new Date(dateStr + 'T00:00:00');
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return true;
+  }
+
+  function renderDashboard() {
+    const evals = loadEvaluations();
+    const filtered = evals.filter(e => inRange(e.date));
+
+    // Agent summary
+    const byAgent = {};
+    filtered.forEach(e => {
+      if (!byAgent[e.agent]) {
+        byAgent[e.agent] = {
+          agent: e.agent,
+          evals: 0,
+          totalScore: 0,
+          totalMax: 0,
+          lastDate: e.date
+        };
+      }
+      const a = byAgent[e.agent];
+      a.evals += 1;
+      a.totalScore += e.totalScore;
+      a.totalMax += e.maxScore;
+      if (new Date(e.date) > new Date(a.lastDate)) a.lastDate = e.date;
+    });
+
+    if (!filtered.length) {
+      agentSummaryBody.innerHTML = `<tr><td colspan="6" class="muted">No evaluations in this date range.</td></tr>`;
+    } else {
+      agentSummaryBody.innerHTML = Object.values(byAgent)
+        .sort((a,b) => (b.totalScore/b.totalMax) - (a.totalScore/a.totalMax))
+        .map(a => {
+          const pct = a.totalMax > 0 ? (a.totalScore / a.totalMax) * 100 : 0;
+          let badgeClass = 'badge-mid';
+          if (pct >= 90) badgeClass = 'badge-good';
+          else if (pct < 80) badgeClass = 'badge-low';
+          return `
+            <tr>
+              <td>${a.agent}</td>
+              <td>${a.evals}</td>
+              <td>${a.totalScore.toFixed(2).replace(/\.00$/,'')}</td>
+              <td>${a.totalMax.toFixed(2).replace(/\.00$/,'')}</td>
+              <td><span class="badge ${badgeClass}">${pct.toFixed(1).replace(/\.0$/,'')}%</span></td>
+              <td class="muted">${a.lastDate}</td>
+            </tr>
+          `;
+        }).join('');
+    }
+
+    // Log
+    if (!filtered.length) {
+      evalLogBody.innerHTML = `<tr><td colspan="7" class="muted">No evaluations in this date range.</td></tr>`;
+      evalDetailEl.innerHTML = `<div class="muted">Select an evaluation above to see its line-item scores and notes.</div>`;
+    } else {
+      evalLogBody.innerHTML = filtered
+        .slice()
+        .sort((a,b) => new Date(b.date) - new Date(a.date))
+        .map(e => `
+          <tr data-eval-id="${e.id}" style="cursor:pointer;">
+            <td>${e.date}</td>
+            <td>${e.agent}</td>
+            <td>${e.conversationType}</td>
+            <td>${e.totalScore.toFixed(2).replace(/\.00$/,'')} / ${e.maxScore.toFixed(2).replace(/\.00$/,'')}</td>
+            <td>${e.pct.toFixed(1).replace(/\.0$/,'')}%</td>
+            <td>${e.lineItems.length}</td>
+            <td class="muted">${e.interactionId || '-'}</td>
+          </tr>
+        `).join('');
+      if (!evalDetailEl.innerHTML.trim()) {
+        evalDetailEl.innerHTML = `<div class="muted">Select an evaluation above to see its line-item scores and notes.</div>`;
+      }
+    }
+  }
+
+  function getEvalById(id) {
+    const evals = loadEvaluations();
+    return evals.find(e => e.id === id) || null;
+  }
+
+  function renderEvalDetail(e) {
+    if (!e) {
+      evalDetailEl.innerHTML = `<div class="muted">Select an evaluation above to see its line-item scores and notes.</div>`;
+      return;
+    }
+
+    const header = `
+      <div class="detail-label">Evaluation Details</div>
+      <div class="detail-value"><strong>${e.agent}</strong> • ${e.conversationType}</div>
+      <div class="detail-value">Date: ${e.date}</div>
+      ${e.evaluator ? `<div class="detail-value">Evaluator: ${e.evaluator}</div>` : ''}
+      ${e.interactionId ? `<div class="detail-value">Ref: ${e.interactionId}</div>` : ''}
+      <div class="detail-value">
+        Score: <strong>${e.totalScore.toFixed(2).replace(/\.00$/,'')} / ${e.maxScore.toFixed(2).replace(/\.00$/,'')}</strong>
+        (${e.pct.toFixed(1).replace(/\.0$/,'')}%)
+      </div>
+      <div class="mini-label" style="margin-top:4px;">Line Items</div>
+    `;
+
+    const items = e.lineItems.map((li, idx) => `
+      <div style="padding:4px 3px; border-bottom:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:9px; font-weight:500;">
+          ${idx+1}. ${li.title}
+          <span style="color:var(--accent);">(${li.score}/${li.maxScore})</span>
+          ${li.choice ? `<span class="muted"> • ${li.choice}</span>` : ''}
+        </div>
+        ${li.explanation ? `<div class="muted" style="font-size:8px;">${li.explanation}</div>` : ''}
+        ${li.notes ? `<div style="font-size:8px; color:#f5f5f7; margin-top:1px;">Note: ${li.notes}</div>` : ''}
+      </div>
+    `).join('');
+
+    const editBtn = `
+      <button class="save-btn" id="edit-eval-btn" data-eval-id="${e.id}" style="margin-top:6px;">
+        Edit this evaluation
+      </button>
+    `;
+
+    evalDetailEl.innerHTML = header + (items || `<div class="muted">No line items recorded.</div>`) + editBtn;
+  }
+
+  filterFromEl.addEventListener('change', renderDashboard);
+  filterToEl.addEventListener('change', renderDashboard);
+
+  clearFiltersBtn.addEventListener('click', () => {
+    filterFromEl.value = '';
+    filterToEl.value = '';
+    renderDashboard();
+  });
+
+  evalLogBody.addEventListener('click', (ev) => {
+    const tr = ev.target.closest('tr[data-eval-id]');
+    if (!tr) return;
+    const id = tr.dataset.evalId;
+    const data = getEvalById(id);
+    renderEvalDetail(data);
+  });
+
+  evalDetailEl.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('#edit-eval-btn');
+    if (!btn) return;
+    const id = btn.dataset.evalId;
+    const data = getEvalById(id);
+    startEditEvaluation(data);
+  });
+
+  // Init
+  loadBuilderForType();
+  loadEvalRubric();
+  renderRecent();
+  renderDashboard();
+</script>
+</body>
+</html>
